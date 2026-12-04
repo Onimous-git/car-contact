@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffc21a">
+<title>Contact the owner</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f4f5f7; --card:#ffffff; --field:#f4f5f7; --line:#d9dde5; --ink:#101828; --muted:#566074;
+  --signal:#ffc21a; --signal-ink:#1a1400; --accent:#b37f00; --ok:#127a43; --err:#b42318;
+  --font:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e1117; --card:#171b24; --field:#0e1117; --line:#2a303d; --ink:#f2f4f8; --muted:#9aa4b8; --accent:#ffc21a; --ok:#4cd08a; --err:#ff8a80}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--font)}
+main{max-width:30rem;margin:0 auto;padding:1.5rem 1.1rem 3rem}
+.tag{font-size:.78rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:1.7rem;line-height:1.15;margin:.5rem 0 .4rem;letter-spacing:-.02em}
+h1 em{font-style:normal}
+.lead{margin:0 0 1.4rem;color:var(--muted)}
+.call{display:block;width:100%;border:0;border-radius:14px;background:var(--signal);color:var(--signal-ink);
+  font:700 1.25rem/1.2 var(--font);padding:1.15rem 1rem;cursor:pointer;text-align:center}
+.call small{display:block;font-weight:500;font-size:.88rem;opacity:.8;margin-top:.2rem}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem;margin-top:1rem}
+h2{font-size:1.05rem;margin:0 0 .6rem}
+.quick{display:grid;gap:.5rem}
+button.q,button.send{font:inherit;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:.8rem 1rem;text-align:left;cursor:pointer}
+button.send{background:var(--ink);color:var(--bg);text-align:center;font-weight:600;border-color:var(--ink);width:100%;margin-top:.5rem}
+label{display:block;font-size:.9rem;color:var(--muted);margin:.6rem 0 .2rem}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:.7rem}
+textarea{min-height:5.5rem;resize:vertical}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+#reply{display:none;margin-top:1rem;border:2px solid var(--signal);border-radius:12px;background:var(--card);padding:1rem}
+#reply.on{display:block}
+.chip{display:flex;align-items:center;gap:.55rem;font-size:.9rem;font-weight:600;color:var(--muted)}
+.dot{width:.6rem;height:.6rem;border-radius:50%;background:var(--signal);animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+#reply.got .chip{color:var(--ok)}#reply.got .dot{background:var(--ok);animation:none}
+#replies{margin:.7rem 0 0;padding:0;list-style:none;display:grid;gap:.5rem}
+#replies li{background:var(--field);border-left:4px solid var(--signal);border-radius:8px;padding:.7rem .8rem;font-size:1.1rem;font-weight:600}
+#status{position:sticky;bottom:.8rem;margin-top:1rem;padding:.8rem 1rem;border-radius:10px;background:var(--card);border:1px solid var(--line);display:none;font-weight:600}
+#status.ok{display:block;color:var(--ok)}#status.err{display:block;color:var(--err)}
+footer{margin-top:1.8rem;text-align:center;color:var(--muted);font-size:.85rem}
+.odo{display:inline-flex;gap:3px;margin:.4rem 0 .5rem}
+.odo span{width:1.5rem;padding:.35rem 0;background:var(--ink);color:var(--bg);border-radius:4px;font:700 1.1rem/1 ui-monospace,Consolas,monospace}
+.odo span:last-child{background:var(--signal);color:var(--signal-ink)}
+#count{display:none}#count.on{display:block}
+
+#cats{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.peek{position:absolute;transition:transform .8s cubic-bezier(.3,1.35,.5,1)}
+.peek svg{position:absolute;width:84px;height:56px;overflow:visible}
+.peek.b{width:84px;height:56px;left:var(--p);bottom:0;transform:translateY(105%)}
+.peek.l{width:56px;height:84px;left:0;top:var(--p);transform:translateX(-105%)}
+.peek.l svg{left:56px;top:0;transform-origin:0 0;transform:rotate(90deg)}
+.peek.r{width:56px;height:84px;right:0;top:var(--p);transform:translateX(105%)}
+.peek.r svg{left:0;top:84px;transform-origin:0 0;transform:rotate(-90deg)}
+.peek.in{transform:none}
+.peek .head{transform-box:fill-box;transform-origin:50% 100%;animation:sway 3.2s ease-in-out infinite alternate}
+.peek .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
+.peek .er{transform-box:fill-box;transform-origin:50% 100%;animation:twitch 6s infinite}
+.peek .pup{transition:transform .3s}
+@keyframes sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes twitch{0%,88%,100%{transform:rotate(0)}91%{transform:rotate(9deg)}94%{transform:rotate(-4deg)}}
+.peek{touch-action:none;cursor:grab}
+.peek.in{pointer-events:auto}
+.peek::before{content:"";position:absolute;inset:-16px}
+.peek .rise{transition:transform .6s cubic-bezier(.3,1.3,.5,1)}
+.peek.up .rise{transform:translateY(-24px)}
+.peek .lean{transform-box:fill-box;transform-origin:50% 100%;transition:transform .25s ease-out;transform:translateX(calc(var(--lean,0)*5px)) rotate(calc(var(--lean,0)*9deg))}
+.peek .happyeyes{opacity:0;transition:opacity .2s}
+.peek.happy .happyeyes{opacity:1}.peek.happy .eyes{opacity:0}
+.peek.happy .head{animation:purr .09s linear infinite alternate}
+@keyframes purr{from{transform:translate(-.5px,0)}to{transform:translate(.5px,.9px)}}
+#purr{position:fixed;transform:translate(-50%,-50%);z-index:6;pointer-events:none;opacity:0;transition:opacity .3s;
+  font:600 .85rem/1 var(--font);color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:.35rem .7rem}
+#purr.on{opacity:1}
+</style>
+</head>
+<body>
+<main>
+  <span class="tag">Vehicle contact link</span>
+  <h1>Need to reach the <em>owner</em> of this car?</h1>
+  <p class="lead">Pick an option below and I’ll get an alert on my phone right away.</p>
+
+  <button class="call" id="callBtn">Call me now
+    <small>Free voice call in your browser. No app or account needed.</small></button>
+
+  <div id="reply" aria-live="polite">
+    <div class="chip"><span class="dot"></span><span id="chipText">Alert sent. Waiting for the owner…</span></div>
+    <ul id="replies"></ul>
+  </div>
+
+  <section>
+    <h2>One-tap alerts</h2>
+    <div class="quick">
+      <button class="q" data-i="0">My car is blocked by yours</button>
+      <button class="q" data-i="1">Lights on or door open</button>
+      <button class="q" data-i="2">Damage or something suspicious</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Send a message</h2>
+    <label for="msg">Your message</label>
+    <textarea id="msg" maxlength="500"></textarea>
+    <label for="who">Your name (optional)</label>
+    <input id="who" maxlength="60" autocomplete="name">
+    <button class="send" id="msgBtn">Send message</button>
+  </section>
+
+  <section>
+    <h2>Ask me to call you back</h2>
+    <label for="num">Your phone number</label>
+    <input id="num" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="+91 ...">
+    <button class="send" id="cbBtn">Request a call back</button>
+  </section>
+
+  <div id="status" role="status" aria-live="polite"></div>
+
+  <footer>
+    <div id="count"><div>Times this car has been scanned</div><div class="odo" id="odo"></div></div>
+    <div>Your details are only used to contact the owner about this car.</div>
+  </footer>
+</main>
+
+<div id="cats" aria-hidden="true"></div>
+
+<script>
+/* ======  ====== */
+const COUNTER_NS = "a72d0sd-f63894ksd-fgnsd-kfs84hf-fu";
+
+
+const $ = id => document.getElementById(id);
+const statusEl = $("status");
+let lastSent = 0, es = null, REPLY_TOPIC = null;
+const seen = new Set();
+const sid = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, "0")).join("");
+
+function say(t, c){ statusEl.textContent = t; statusEl.className = c; }
+
+async function notify(body){
+  const now = Date.now();
+  if (now - lastSent < 15000) { say("Please wait a few seconds before sending again.", "err"); return false; }
+  try {
+    const r = await fetch("/.netlify/functions/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, sid }) });
+    if (r.status === 429) { say("Too many requests. Please try again in a little while.", "err"); return false; }
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.ok) throw new Error(r.status);
+    lastSent = now;
+    if (data.replyTopic) { REPLY_TOPIC = data.replyTopic; listen(); }
+    return data;
+  } catch (e) { say("Could not send. Check your connection and try again.", "err"); return false; }
+}
+
+function listen(){
+  $("reply").classList.add("on");
+  if (es) return;
+  es = new EventSource("https://ntfy.sh/" + REPLY_TOPIC + "/sse");
+  es.onmessage = e => {
+    let d; try { d = JSON.parse(e.data); } catch { return; }
+    if (d.event !== "message" || seen.has(d.id)) return;
+    seen.add(d.id);
+    const li = document.createElement("li"); li.textContent = d.message;
+    $("replies").appendChild(li);
+    $("reply").classList.add("got");
+    $("chipText").textContent = "Owner replied";
+    try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch {}
+  };
+}
+
+$("callBtn").addEventListener("click", async () => {
+  say("Alerting the owner...", "ok");
+  const res = await notify({ type: "call" });
+  if (res && /^https:\/\//.test(res.url)) { say("Owner alerted. Opening the call...", "ok"); setTimeout(() => { location.href = res.url; }, 600); }
+});
+
+document.querySelectorAll("button.q").forEach(b => b.addEventListener("click", async () => {
+  if (await notify({ type: "quick", i: +b.dataset.i })) say("Sent. The owner has been alerted.", "ok");
+}));
+
+$("msgBtn").addEventListener("click", async () => {
+  const text = $("msg").value.trim();
+  if (!text) { say("Type a message first.", "err"); return; }
+  if (await notify({ type: "message", text, name: $("who").value.trim() })) { $("msg").value = ""; say("Message sent. Keep this page open for a reply.", "ok"); }
+});
+
+$("cbBtn").addEventListener("click", async () => {
+  const raw = $("num").value.trim();
+  if (raw.replace(/\D/g, "").length < 7) { say("Enter a valid phone number.", "err"); return; }
+  if (await notify({ type: "callback", number: raw })) { $("num").value = ""; say("Request sent. The owner will call you back.", "ok"); }
+});
+
+// Visit counter (counts once per browser session)
+(async () => {
+  let again = false;
+  try { again = sessionStorage.getItem("hit") === "1"; sessionStorage.setItem("hit", "1"); } catch {}
+  try {
+    const r = await fetch("https://abacus.jasoncameron.dev/" + (again ? "get" : "hit") + "/" + COUNTER_NS + "/scans");
+    const v = (await r.json()).value;
+    if (typeof v !== "number") return;
+    $("odo").innerHTML = String(v).padStart(6, "0").split("").map(c => "<span>" + c + "</span>").join("");
+    $("count").classList.add("on");
+  } catch {}
+})();
+
+// A black cat peeks in from the edges of the screen 
+(() => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const F = "#1c1c24", R = "#3b3b48";
+  const paw = x => `<ellipse cx="${x}" cy="76" rx="13" ry="9" fill="${F}" stroke="${R}" stroke-width="1.5"/>
+    <path d="M${x-5} 72v6M${x} 71v7M${x+5} 72v6" stroke="${R}" stroke-width="1.5" stroke-linecap="round"/>`;
+  $("cats").innerHTML = `<div class="peek b" id="peek"><svg viewBox="0 0 120 80"><defs><radialGradient id="iris" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="#ffe08a"/><stop offset=".65" stop-color="#e8a93a"/><stop offset="1" stop-color="#a86a16"/></radialGradient></defs><g class="rise"><g class="lean"><g class="head"><ellipse cx="60" cy="98" rx="30" ry="26" fill="${F}" stroke="${R}" stroke-width="1.5"/>
+    <polygon points="28,40 32,6 58,26" fill="${F}" stroke="${R}" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="33,32 35,15 49,25" fill="#2e2e3a"/>
+    <g class="er"><polygon points="62,26 88,6 92,40" fill="${F}" stroke="${R}" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="71,25 85,15 87,32" fill="#2e2e3a"/></g>
+    <ellipse cx="60" cy="52" rx="35" ry="30" fill="${F}" stroke="${R}" stroke-width="1.5"/>
+    <g class="eyes">
+      <circle cx="44" cy="47" r="10.5" fill="url(#iris)" stroke="#0a0a0d" stroke-width="1.6"/><circle cx="76" cy="47" r="10.5" fill="url(#iris)" stroke="#0a0a0d" stroke-width="1.6"/>
+      <g class="pup" id="pup"><circle cx="44" cy="48" r="5.6" fill="#0a0a0d"/><circle cx="76" cy="48" r="5.6" fill="#0a0a0d"/>
+      <circle cx="40.5" cy="43.5" r="3.2" fill="#fff"/><circle cx="72.5" cy="43.5" r="3.2" fill="#fff"/>
+      <circle cx="47.5" cy="51.5" r="1.5" fill="#fff" opacity=".9"/><circle cx="79.5" cy="51.5" r="1.5" fill="#fff" opacity=".9"/></g></g>
+    <g class="happyeyes"><path d="M34 49Q44 40 54 49M66 49Q76 40 86 49" stroke="#f0b94a" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+    <path d="M57 59.5h6l-3 3.5z" fill="#8a8a99"/>
+    <path d="M60 63Q56 67.5 52 64.5M60 63Q64 67.5 68 64.5" stroke="#8a8a99" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M30 58L12 54M30 62L12 63M90 58L108 54M90 62L108 63" stroke="#8a8a99" stroke-width="1.2" stroke-linecap="round"/>
+    </g></g></g>${paw(32)}${paw(88)}</svg></div>`;
+  const el = $("peek"), pup = $("pup"), wait = ms => new Promise(r => setTimeout(r, ms)), rnd = (a, b) => a + Math.random() * (b - a);
+  const PURR_SOUND = true; // set to false for no purring sound
+  const PURR_VOLUME = 0.05; // raise or lower the purr loudness
+  let lastTouch = 0, rubDist = 0, lastPos = null, happyTimer = 0, audio = null;
+  const label = document.createElement("div"); label.id = "purr"; label.textContent = "prrr…"; document.body.appendChild(label);
+  const localX = e => {
+    const r = el.getBoundingClientRect(), half = Math.max(r.width, r.height) / 2;
+    if (edge === "b") return (e.clientX - (r.left + r.width / 2)) / half;
+    const dy = (e.clientY - (r.top + r.height / 2)) / half;
+    return edge === "l" ? dy : -dy;
+  };
+  function positionLabel(){
+    const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const p = edge === "b" ? [cx, r.top - 36] : edge === "l" ? [r.right + 48, cy] : [r.left - 48, cy];
+    label.style.left = p[0] + "px"; label.style.top = p[1] + "px";
+  }
+  let drift = 0, capTimer = 0;
+  // Builds ~5 s of purr: soft throaty pulses (~25 per second) that swell and ease with each breath
+  function makePurr(ctx){
+    const sr = ctx.sampleRate, dur = 5.2, n = Math.floor(sr * dur), buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
+    const rnd = (a, b) => a + Math.random() * (b - a), ss = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    let t = 0.01;
+    while (t < dur) {
+      const ph = (t % 2.6) / 2.6, ex = ss((ph - 0.38) / 0.1);          // 0 = breathing in, 1 = breathing out
+      const amp = (0.25 + 0.75 * Math.sin(Math.PI * ph)) * (0.6 + 0.4 * ex) * rnd(0.85, 1.15);
+      const f0 = (135 - 30 * ex) * rnd(0.96, 1.04), s = Math.floor(t * sr), len = Math.floor(0.035 * sr);
+      const p1 = rnd(0, 6.28), p2 = rnd(0, 6.28), p3 = rnd(0, 6.28);
+      for (let k = 0; k < len; k++) {
+        const x = k / sr, env = (1 - Math.exp(-x / 0.0015)) * Math.exp(-x / 0.011);
+        const v = Math.sin(6.2832 * f0 * x + p1) + 0.6 * Math.sin(12.5664 * f0 * x + p2) + 0.35 * Math.sin(19.47 * f0 * x + p3)
+                + 0.4 * (Math.random() * 2 - 1) * Math.exp(-x / 0.005);
+        d[(s + k) % n] += amp * env * v;
+      }
+      t += (0.037 + 0.006 * ex) * rnd(0.94, 1.06);
+    }
+    let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i]));
+    for (let i = 0; i < n; i++) d[i] /= pk || 1;
+    return buf;
+  }
+  function startPurr(){
+    if (PURR_SOUND) try {
+      if (!audio) {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = ctx.createBufferSource(); src.buffer = makePurr(ctx); src.loop = true;
+        const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900; lp.Q.value = 0.5;
+        const master = ctx.createGain(); master.gain.value = 0;
+        src.connect(lp); lp.connect(master); master.connect(ctx.destination); src.start();
+        audio = { ctx, master, src };
+      }
+      const a = audio, t0 = a.ctx.currentTime;
+      a.ctx.resume();
+      a.master.gain.cancelScheduledValues(t0); a.master.gain.setTargetAtTime(PURR_VOLUME, t0, 0.5);
+      clearInterval(drift);
+      drift = setInterval(() => {   // slight speed and volume drift so it never repeats exactly
+        const n = a.ctx.currentTime, r = (x, y) => x + Math.random() * (y - x);
+        a.src.playbackRate.setTargetAtTime(r(0.95, 1.05), n, 0.5);
+        a.master.gain.setTargetAtTime(PURR_VOLUME * r(0.85, 1.1), n, 0.4);
+      }, 700);
+      clearTimeout(capTimer); capTimer = setTimeout(stopPurr, 7000); // fades out after ~7 s of rubbing
+    } catch {}
+    try { navigator.vibrate && navigator.vibrate(Array(30).fill([18, 32]).flat()); } catch {}
+  }
+  function stopPurr(){
+    clearInterval(drift); clearTimeout(capTimer);
+    try { audio && audio.master.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.4); navigator.vibrate && navigator.vibrate(0); } catch {}
+  }
+  function endRub(){
+    clearTimeout(happyTimer); rubDist = 0; lastPos = null; el.style.setProperty("--lean", 0);
+    if (el.classList.contains("happy")) {
+      el.classList.remove("happy"); label.classList.remove("on");
+      stopPurr();
+    }
+    setTimeout(() => { if (Date.now() - lastTouch > 2000) el.classList.remove("up"); }, 2100);
+  }
+  const touch = () => { lastTouch = Date.now(); el.classList.add("up"); };
+  el.addEventListener("pointerenter", touch);
+  el.addEventListener("pointerdown", e => { touch(); lastPos = { x: e.clientX, y: e.clientY }; });
+  el.addEventListener("pointermove", e => {
+    if (!el.classList.contains("in")) return;
+    touch();
+    el.style.setProperty("--lean", Math.max(-1, Math.min(1, localX(e))));
+    if (lastPos) rubDist += Math.hypot(e.clientX - lastPos.x, e.clientY - lastPos.y);
+    lastPos = { x: e.clientX, y: e.clientY };
+    if (rubDist > 45 && !el.classList.contains("happy")) { el.classList.add("happy"); positionLabel(); label.classList.add("on"); startPurr(); }
+    clearTimeout(happyTimer); happyTimer = setTimeout(endRub, 1000);
+  });
+  el.addEventListener("pointerleave", () => { lastTouch = Date.now(); clearTimeout(happyTimer); happyTimer = setTimeout(endRub, 400); });
+  let edge = "b";
+  setInterval(() => { pup.style.transform = `translateX(${rnd(-2.5, 2.5)}px)`; }, 1500);
+  (async function loop(){
+    await wait(2500);
+    for (;;) {
+      const next = ["b", "l", "r"].filter(e => e !== edge); edge = next[Math.floor(Math.random() * next.length)];
+      const horiz = edge === "b";
+      el.style.transition = "none";
+      el.className = "peek " + edge;
+      el.style.setProperty("--p", horiz ? rnd(8, Math.max(9, 90 - 84 / innerWidth * 100)) + "%" : rnd(12, Math.max(13, 85 - 84 / innerHeight * 100)) + "%");
+      void el.offsetWidth; el.style.transition = "";
+      el.classList.add("in");
+      await wait(rnd(4500, 7500));
+      while (Date.now() - lastTouch < 3500) await wait(400);
+      el.classList.remove("in", "up"); endRub();
+      await wait(rnd(6000, 13000));
+    }
+  })();
+})();
+</script>
+</body>
+</html>
