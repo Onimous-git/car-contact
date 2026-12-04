@@ -15,16 +15,34 @@ const REPLIES = [
 const clean = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
 const json = (code, obj) => ({ statusCode: code, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }, body: JSON.stringify(obj) });
 
-exports.handler = async (event) => {
-  if (event.httpMethod !== "POST") return json(405, { ok: false });
-  const topic = process.env.NTFY_TOPIC;
-  if (!topic) return json(500, { ok: false, error: "NTFY_TOPIC is not set" });
-
+function limited(event) {
   const ip = event.headers["x-nf-client-connection-ip"] || event.headers["client-ip"] || "unknown";
   const now = Date.now(), list = (hits.get(ip) || []).filter(t => now - t < 3600000);
-  if (list.length >= 12 || (list.length && now - list[list.length - 1] < 8000)) return json(429, { ok: false });
+  if (list.length >= 12 || (list.length && now - list[list.length - 1] < 8000)) return true;
   list.push(now); hits.set(ip, list);
   if (hits.size > 500) hits.clear();
+  return false;
+}
+
+exports.handler = async (event) => {
+  const topic = process.env.NTFY_TOPIC;
+
+  // Diagnostics: open the function's address in a browser.
+  //   .../send          -> shows whether NTFY_TOPIC is set (never shows the topic itself)
+  //   .../send?test=1   -> sends a test alert to your phone and shows what happened
+  if (event.httpMethod === "GET") {
+    const test = (event.queryStringParameters || {}).test === "1";
+    if (!test || !topic) return json(200, { ok: false, configured: Boolean(topic), note: "Add ?test=1 to send a test alert" });
+    if (limited(event)) return json(429, { ok: false });
+    try {
+      const r = await fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify({ topic, title: "Test alert", message: "Your car contact function works.", priority: 3, tags: ["white_check_mark"] }) });
+      return json(200, { ok: r.ok, configured: true, ntfyStatus: r.status });
+    } catch (e) { return json(502, { ok: false, configured: true, error: String((e && e.message) || e) }); }
+  }
+
+  if (event.httpMethod !== "POST") return json(405, { ok: false });
+  if (!topic) return json(500, { ok: false, error: "NTFY_TOPIC is not set" });
+  if (limited(event)) return json(429, { ok: false });
 
   let b; try { b = JSON.parse(event.body || "{}"); } catch { return json(400, { ok: false }); }
   const sid = clean(b.sid, 32);
